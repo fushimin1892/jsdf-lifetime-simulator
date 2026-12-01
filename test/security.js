@@ -40,7 +40,8 @@ for (const f of siteFiles.filter((f) => f.endsWith(".js"))) {
 const html = read("index.html");
 for (const m of html.matchAll(/<a\b[^>]*target="_blank"[^>]*>/g))
   if (!/rel="[^"]*noopener[^"]*"/.test(m[0])) fail(`index.html：target="_blank" のリンクに rel="noopener" がない：${m[0].slice(0, 80)}`);
-if (/<(script|link|img|iframe)[^>]+(src|href)="https?:/i.test(html.replace(/<meta[^>]+>/g, "").replace(/<a\b[^>]*>/g, "")))
+// rel="canonical" は正規の URL を示すだけで、ファイルを読み込まない（PHP 版 https://sbikabu.com/ だけを許す）
+if (/<(script|link|img|iframe)[^>]+(src|href)="https?:/i.test(html.replace(/<meta[^>]+>/g, "").replace(/<a\b[^>]*>/g, "").replace(/<link rel="canonical" href="https:\/\/sbikabu\.com\/"\s*\/?>/g, "")))
   fail("index.html：外部のファイルを読み込んでいる");
 // 秘密情報らしき文字列（リポジトリのすべての管理下のファイル）
 const { execFileSync } = require("child_process");

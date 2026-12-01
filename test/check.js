@@ -25,7 +25,7 @@ for (const f of ["assets/data/pay-table.js", "assets/data/promotion-table.js", "
 const { PAY_TABLE: P, PROMOTION_TABLE: T, RULES: R, SOURCES: S } = ctx.window;
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 const now = new Date();
-const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10); // 手元の日付
+const today = new Date(now.getTime() + 9 * 3600000).toISOString().slice(0, 10); // 日本時間の日付（クラウドの UTC でも日本の日付で比べる）
 
 // ---- 俸給表：145号俸×19列。号俸がない所は null で、各列は上の号俸ほど高い（同額なし）。空欄は列の下の方だけ ----
 check(Array.isArray(P) && P.length === 145, `PAY_TABLE の行数 ${P?.length}（145 のはず）`);
@@ -170,9 +170,9 @@ const DESC = [
   ["賞与の年間月数（法律の「年◯か月」）", /法律の「年([\d.]+)か月」/, [total]],
   ["賞与の年間月数（入力を◯から変える）", /年間月数の入力を([\d.]+)から変える/, [total]],
   ["賞与の年間月数（初期値の目安）", /賞与([\d.]+)か月分の初期値/, [total]],
-  ["標準の成績の年間月数（一般）", /一般の自衛官は実際には年([\d.]+)か月分/, [2 * (B.kimatsuPer.normal + B.kinbenStandard.normal)]],
+  ["標準の成績の年間月数（一般）", /実際に受ける月数は一般の自衛官が年([\d.]+)か月/, [2 * (B.kimatsuPer.normal + B.kinbenStandard.normal)]],
   ["標準の成績の年間月数（一般・計算方法）", /標準の成績の人は一般の自衛官で年([\d.]+)か月/, [2 * (B.kimatsuPer.normal + B.kinbenStandard.normal)]],
-  ["標準の成績の年間月数（将・将補（1））", /将・将補（1）欄は年([\d.]+)か月分/, [2 * (B.kimatsuPer.shitei + B.kinbenStandard.shitei)]],
+  ["標準の成績の年間月数（将・将補（1））", /将・将補（1）欄が年([\d.]+)か月/, [2 * (B.kimatsuPer.shitei + B.kinbenStandard.shitei)]],
   ["1回あたりの割合（一般）", /一般の自衛官が期末手当([\d.]+)か月・勤勉手当([\d.]+)か月/, [B.kimatsuPer.normal, B.kinbenStandard.normal]],
   ["1回あたりの割合（特定管理職員）", /（特定管理職員）が([\d.]+)か月・([\d.]+)か月/, [B.kimatsuPer.tokutei, B.kinbenStandard.tokutei]],
   ["1回あたりの割合（指定職）", /指定職と同じ扱い）が([\d.]+)か月・([\d.]+)か月/, [B.kimatsuPer.shitei, B.kinbenStandard.shitei]],
@@ -196,11 +196,11 @@ const DESC = [
   // 広域異動手当の「8％・16％」は rules.js の wideRates の表示にあり、表示と値の一致は tools/egov-check.js values が確かめる
   ["国民年金保険料", /令和8年度は月([\d,]+)円、令和9年度以後は([\d,]+)円/, R.afterRetire.kokuminPremium.map(([, v]) => v)],
   ["退職手当の調整率", /附則第6項の([\d.]+)％/, [r100(R.retirement.adjustFactor)]],
-  ["昇給抑制の年齢", /(\d+)歳以降（全階級）/, [R.promotion.restrictAge]],
+  ["昇給抑制の年齢", /(\d+)歳以降（全階級。医師・歯科医師である自衛官は(\d+)歳以降/, [R.promotion.restrictAge, R.promotion.restrictAgeDoctor]],
   ["10〜12月入隊の最初の昇給", /標準の(\d+)号俸を月割り/, [R.promotion.lateEntryRaise]],
   ["住民税の均等割", /均等割([\d,]+)円/, [R.tax.resident.kintou]],
   ["共済掛金の率", /短期([\d.]+)‰・福祉([\d.]+)‰・40〜64歳の介護([\d.]+)‰・子ども・子育て支援金([\d.]+)‰、厚生年金([\d.]+)‰・退職等年金([\d.]+)‰。将は短期([\d.]+)‰・福祉([\d.]+)‰/, [K.short, K.welfare, K.care, K.child, K.pension, K.retire, K.general.short, K.general.welfare].map((v) => +(v * 1000).toFixed(4))],
-  ["標準報酬（厚生年金）の下限", /厚生年金・退職等年金は([\d,]+)円〜上限/, [K.pensionStdMin]],
+  ["標準報酬（厚生年金）の下限", /厚生年金・退職等年金は([\d,]+)円〜/, [K.pensionStdMin]],
 ];
 let descFound = 0;
 for (const [what, re, exp] of DESC) {
